@@ -9,14 +9,15 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "base/platform/base_platform_info.h"
 #include "base/event_filter.h"
+#include "core/application.h"
 #include "lang/lang_keys.h"
 #include "platform/platform_main_window.h"
 #include "settings.h"
 #include "ui/effects/radial_animation.h"
-#include "ui/painter.h"
 #include "ui/widgets/labels.h"
 #include "ui/widgets/rp_window.h"
 #include "window/main_window.h"
+
 #include "styles/style_window.h"
 
 #include <QtGui/QGuiApplication>
@@ -26,10 +27,15 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 namespace Window {
 
 RestoreShell::RestoreShell(
-	const QString &title,
+	rpl::producer<QString> title,
 	Core::WindowPosition position)
 : _window(base::make_unique_q<Ui::RpWindow>()) {
-	_window->setTitle(title.isEmpty() ? u"Telegram"_q : title);
+	rpl::combine(
+		Core::App().passcodeLockValue(),
+		std::move(title)
+	) | rpl::on_next([=](bool locked, const QString &value) {
+		_window->setTitle((locked || value.isEmpty()) ? u"Telegram"_q : value);
+	}, _lifetime);
 	_window->setMinimumSize(
 		QSize(st::windowShellMinWidth, st::windowShellMinHeight));
 	setupBody();
@@ -122,14 +128,10 @@ Core::WindowPosition RestoreShell::countPositionForSave() const {
 	}
 	if (state == Qt::WindowMaximized || state == Qt::WindowFullScreen) {
 		result.maximized = 1;
-		const auto normal = (state == Qt::WindowMaximized)
-			? _normalBody
-			: _window->normalGeometry().marginsRemoved(
-				_window->frameMargins());
-		result.x = normal.x() - screenGeometry.x();
-		result.y = normal.y() - screenGeometry.y();
-		result.w = normal.width();
-		result.h = normal.height();
+		result.x = _normalBody.x() - screenGeometry.x();
+		result.y = _normalBody.y() - screenGeometry.y();
+		result.w = _normalBody.width();
+		result.h = _normalBody.height();
 		return result;
 	}
 	const auto body = _window->body();

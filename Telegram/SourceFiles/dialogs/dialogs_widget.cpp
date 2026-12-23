@@ -7,105 +7,109 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "dialogs/dialogs_widget.h"
 
-#include "base/call_delayed.h"
+#include "api/api_authorizations.h"
+#include "api/api_chat_filters.h"
+#include "apiwrap.h"
 #include "base/qt/qt_key_modifiers.h"
+#include "base/call_delayed.h"
 #include "base/options.h"
-#include "dialogs/ui/chat_search_in.h"
-#include "dialogs/ui/dialogs_bottom_button.h"
-#include "dialogs/ui/dialogs_stories_content.h"
-#include "media/stories/media_stories_post.h"
-#include "dialogs/ui/dialogs_stories_list.h"
-#include "dialogs/ui/dialogs_suggestions.h"
-#include "dialogs/ui/dialogs_top_bar_suggestion_content.h"
-#include "dialogs/dialogs_inner_widget.h"
-#include "dialogs/dialogs_search_from_controllers.h"
-#include "dialogs/dialogs_top_bar_suggestion.h"
-#include "dialogs/dialogs_quick_action.h"
-#include "dialogs/dialogs_key.h"
-#include "history/history.h"
-#include "history/history_item.h"
-#include "history/view/history_view_contact_status.h"
-#include "history/view/history_view_group_call_bar.h"
-#include "history/view/history_view_requests_bar.h"
-#include "history/view/history_view_top_bar_widget.h"
 #include "boxes/peers/community_box.h"
 #include "boxes/peers/community_pending_requests_box.h"
 #include "boxes/peers/edit_peer_requests_box.h"
 #include "boxes/choose_filter_box.h"
-#include "ui/text/text_utilities.h"
+#include "chat_helpers/message_field.h"
+#include "core/application.h"
+#include "core/click_handler_types.h"
+#include "core/shortcuts.h"
+#include "core/update_checker.h"
+#include "data/components/recent_peers.h"
+#include "data/components/sponsored_messages.h"
+#include "data/data_changes.h"
+#include "data/data_channel.h"
+#include "data/data_chat.h"
+#include "data/data_chat_filters.h"
+#include "data/data_download_manager.h"
+#include "data/data_folder.h"
+#include "data/data_forum.h"
+#include "data/data_forum_topic.h"
+#include "data/data_histories.h"
+#include "data/data_saved_messages.h"
+#include "data/data_saved_sublist.h"
+#include "data/data_session.h"
+#include "data/data_stories.h"
+#include "data/data_user.h"
+#include "dialogs/ui/chat_search_in.h"
+#include "dialogs/ui/dialogs_bottom_button.h"
+#include "dialogs/ui/dialogs_stories_content.h"
+#include "dialogs/ui/dialogs_stories_list.h"
+#include "dialogs/ui/dialogs_suggestions.h"
+#include "dialogs/ui/dialogs_top_bar_suggestion_content.h"
+#include "dialogs/dialogs_inner_widget.h"
+#include "dialogs/dialogs_key.h"
+#include "dialogs/dialogs_loading_skeleton.h"
+#include "dialogs/dialogs_quick_action.h"
+#include "dialogs/dialogs_search_from_controllers.h"
+#include "dialogs/dialogs_top_bar_suggestion.h"
+#include "history/view/history_view_contact_status.h"
+#include "history/view/history_view_group_call_bar.h"
+#include "history/view/history_view_requests_bar.h"
+#include "history/view/history_view_top_bar_widget.h"
+#include "history/history.h"
+#include "history/history_item.h"
+#include "info/downloads/info_downloads_widget.h"
+#include "info/profile/info_profile_values.h"
+#include "info/info_memento.h"
+#include "inline_bots/bot_attach_web_view.h"
+#include "main/main_app_config.h"
+#include "main/main_domain.h"
+#include "main/main_session.h"
+#include "main/main_session_settings.h"
+#include "mainwidget.h"
+#include "mainwindow.h"
+#include "media/stories/media_stories_post.h"
+#include "storage/storage_account.h"
+#include "storage/storage_domain.h"
+#include "storage/storage_media_prepare.h"
+#include "ui/chat/group_call_bar.h"
+#include "ui/chat/more_chats_bar.h"
+#include "ui/chat/requests_bar.h"
+#include "ui/controls/button_context_menu.h"
+#include "ui/controls/download_bar.h"
+#include "ui/controls/jump_down_button.h"
+#include "ui/controls/swipe_handler.h"
+#include "ui/effects/ripple_animation.h"
+#include "ui/widgets/fields/input_field.h"
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/chat_filters_tabs_strip.h"
 #include "ui/widgets/elastic_scroll.h"
 #include "ui/widgets/popup_menu.h"
 #include "ui/widgets/shadow.h"
-#include "ui/widgets/fields/input_field.h"
+#include "ui/widgets/tooltip.h"
 #include "ui/wrap/fade_wrap.h"
 #include "ui/wrap/slide_wrap.h"
 #include "ui/wrap/vertical_layout.h"
-#include "ui/effects/ripple_animation.h"
-#include "ui/chat/requests_bar.h"
-#include "ui/chat/group_call_bar.h"
-#include "ui/chat/more_chats_bar.h"
-#include "ui/controls/button_context_menu.h"
-#include "ui/controls/download_bar.h"
-#include "ui/controls/jump_down_button.h"
-#include "ui/controls/swipe_handler.h"
 #include "ui/painter.h"
+#include "ui/qt_object_factory.h"
 #include "ui/rect.h"
 #include "ui/screen_reader_mode.h"
 #include "ui/ui_utility.h"
-#include "lang/lang_keys.h"
-#include "mainwindow.h"
-#include "mainwidget.h"
-#include "main/main_domain.h"
-#include "main/main_app_config.h"
-#include "main/main_session.h"
-#include "main/main_session_settings.h"
-#include "api/api_authorizations.h"
-#include "api/api_chat_filters.h"
-#include "apiwrap.h"
-#include "chat_helpers/message_field.h"
-#include "core/application.h"
-#include "core/update_checker.h"
-#include "core/shortcuts.h"
 #include "window/window_columns.h"
+#include "window/window_connecting_widget.h"
 #include "window/window_controller.h"
+#include "window/window_main_menu.h"
 #include "window/window_session_controller.h"
 #include "window/window_slide_animation.h"
-#include "window/window_connecting_widget.h"
-#include "window/window_main_menu.h"
-#include "storage/storage_media_prepare.h"
-#include "storage/storage_account.h"
-#include "storage/storage_domain.h"
-#include "data/components/recent_peers.h"
-#include "data/components/sponsored_messages.h"
-#include "data/data_session.h"
-#include "data/data_channel.h"
-#include "data/data_chat.h"
-#include "data/data_user.h"
-#include "data/data_folder.h"
-#include "data/data_forum.h"
-#include "data/data_forum_topic.h"
-#include "data/data_histories.h"
-#include "data/data_changes.h"
-#include "data/data_download_manager.h"
-#include "data/data_chat_filters.h"
-#include "data/data_saved_messages.h"
-#include "data/data_saved_sublist.h"
-#include "data/data_stories.h"
-#include "info/downloads/info_downloads_widget.h"
-#include "info/profile/info_profile_values.h"
-#include "info/info_memento.h"
-#include "inline_bots/bot_attach_web_view.h"
-#include "styles/style_dialogs.h"
+
 #include "styles/style_chat.h"
 #include "styles/style_chat_helpers.h"
+#include "styles/style_dialogs.h"
 #include "styles/style_dialogs_widget.h"
 #include "styles/style_info.h"
 #include "styles/style_menu_icons.h"
 #include "styles/style_window.h"
 
 #include <QtCore/QMimeData>
+#include <QtGui/QShortcut>
 #include <QtGui/QTextBlock>
 #include <QtWidgets/QScrollBar>
 #include <QtWidgets/QTextEdit>
@@ -278,6 +282,15 @@ Widget::Widget(
 			_childListPeerId.value(),
 			_childListShown.value(),
 			makeChildListShown)));
+	_inner->setupSelection(
+		this,
+		_searchControls,
+		[=] {
+			if (_inner->selecting()) {
+				setInnerFocus(true);
+			}
+			updateForceDisplayWide();
+		});
 	controller->activeChatsFilter(
 	) | rpl::on_next([=](FilterId id) {
 		switchToChatsFilter(id);
@@ -293,6 +306,19 @@ Widget::Widget(
 	_scroll->widthValue() | rpl::on_next([=](int width) {
 		_innerList->resizeToWidth(width);
 	}, _innerList->lifetime());
+	if (_layout == Layout::Main) {
+		SetupLoadingSkeleton(
+			_scroll,
+			_inner,
+			&session(),
+			rpl::merge(
+				_search->changes() | rpl::filter([=] {
+					return !_search->getLastText().isEmpty();
+				}) | rpl::to_empty,
+				_openedFolderOrForum.value() | rpl::filter([](bool open) {
+					return open;
+				}) | rpl::to_empty));
+	}
 	_scrollToTop->raise();
 	_lockUnlock->toggle(false, anim::type::instant);
 	_addStory->toggle(false, anim::type::instant);
@@ -507,7 +533,7 @@ Widget::Widget(
 	rpl::single(rpl::empty) | rpl::then(
 		session().domain().local().localPasscodeChanged()
 	) | rpl::on_next([=] {
-		updateLockUnlockVisibility();
+		updateTopBarActionsVisibility(anim::type::instant);
 	}, lifetime());
 	const auto lockUnlock = _lockUnlock->entity();
 	lockUnlock->setAccessibleName(tr::lng_shortcuts_lock(tr::now));
@@ -518,6 +544,25 @@ Widget::Widget(
 		Core::App().maybeLockByPasscode();
 		lockUnlock->setIconOverride(nullptr);
 	});
+	auto fillPasscodeMenu = [=](not_null<Ui::PopupMenu*> menu) {
+		auto openPasscodeSettings = [=] {
+			auto context = ClickHandlerContext{
+				.sessionWindow = base::make_weak(controller),
+			};
+			Core::App().openLocalUrl(
+				u"tg://settings/privacy?"
+				u"highlight=security/passcode"_q,
+				QVariant::fromValue(std::move(context)));
+		};
+		menu->addAction(
+			tr::lng_settings_passcode_title(tr::now),
+			std::move(openPasscodeSettings),
+			&st::menuIconLock);
+	};
+	Ui::SetupButtonContextMenu(
+		lockUnlock,
+		&st::popupMenuWithIcons,
+		std::move(fillPasscodeMenu));
 
 	setupMainMenuToggle();
 	setupShortcuts();
@@ -698,7 +743,7 @@ void Widget::setupSwipeBack() {
 		_swipeBackIconMirrored = false;
 		_swipeBackMirrored = false;
 		_swipeSearchTabs = false;
-		if (_childListShown.current()) {
+		if (_childListShown.current() || _inner->selecting()) {
 			return Ui::Controls::SwipeHandlerFinishData();
 		}
 		const auto isRightToLeft = data.direction == Qt::RightToLeft;
@@ -890,7 +935,8 @@ void Widget::chosenRow(const ChosenRow &row) {
 		if (row.newWindow) {
 			controller()->showInNewWindow(
 				Window::SeparateId(topic),
-				row.message.fullId.msg);
+				row.message.fullId.msg,
+				params.highlight);
 		} else {
 			session().data().saveViewAsMessages(topic->forum(), false);
 			controller()->showThread(topic, row.message.fullId.msg, params);
@@ -980,7 +1026,7 @@ void Widget::chosenRow(const ChosenRow &row) {
 			Window::SectionShow::Way::ClearStack);
 		params.highlight = Window::SearchHighlightId(_searchState.query);
 		if (row.newWindow) {
-			controller()->showInNewWindow(peer, showAtMsgId);
+			controller()->showInNewWindow(peer, showAtMsgId, params.highlight);
 			closeSuggestions();
 		} else {
 			controller()->showThread(history, showAtMsgId, params);
@@ -1619,12 +1665,12 @@ void Widget::setupStories() {
 					+ st::dialogsRowHeight))) {
 			storiesToggleExplicitExpand(false);
 		}
-		updateLockUnlockPosition();
+		updateTopBarActionsPosition();
 	}, lifetime());
 
 	_stories->collapsedGeometryChanged(
 	) | rpl::on_next([=] {
-		updateLockUnlockPosition();
+		updateTopBarActionsPosition();
 		updateStoriesTitleShown();
 	}, lifetime());
 
@@ -1654,6 +1700,11 @@ void Widget::setupStories() {
 		FillSourceMenu(controller(), request);
 	}, lifetime());
 
+	_stories->cancelUploadRequests(
+	) | rpl::on_next([=](uint64 uploadId) {
+		Stories::ConfirmCancelUpload(controller(), uploadId);
+	}, lifetime());
+
 	_stories->loadMoreRequests(
 	) | rpl::on_next([=] {
 		session().data().stories().loadMore(currentSource());
@@ -1679,41 +1730,56 @@ void Widget::setupStories() {
 	}, lifetime());
 
 	_stories->widthValue() | rpl::on_next([=] {
-		updateLockUnlockPosition();
+		updateTopBarActionsPosition();
 	}, lifetime());
 }
 
 void Widget::setupAddStory() {
 	const auto button = _addStory->entity();
 	button->setAccessibleName(tr::lng_story_add_button(tr::now));
+	Ui::InstallTooltip(button, [] {
+		return tr::lng_story_add_button(tr::now);
+	});
 	button->setClickedCallback([=] {
 		const auto self = session().user();
 		if (Media::Stories::CanPostStory(self)) {
 			Media::Stories::PostStory(controller(), self);
 		}
 	});
-	Ui::SetupButtonContextMenu(button, &st::popupMenuWithIcons, [=](
-			not_null<Ui::PopupMenu*> menu) {
-		menu->addAction(tr::lng_translate_menu_hide(tr::now), [=] {
-			Stories::SetAddStoryButtonHidden(true);
-			updateAddStoryVisibility(anim::type::normal);
-		}, &st::menuIconStealth);
-		menu->setForcedOrigin(Ui::PanelAnimation::Origin::TopRight);
-	}, [=](not_null<Ui::PopupMenu*> menu) {
-		const auto extend = Ui::BoxShadow::ExtendFor(menu->st().shadow);
-		return Ui::PopupMenu::ConstrainToParentScreen(
-			menu,
-			button->mapToGlobal(QPoint(
+	Ui::SetupButtonContextMenu(
+		button,
+		&st::popupMenuWithIcons,
+		[=](not_null<Ui::PopupMenu*> menu) {
+			menu->addAction(
+				tr::lng_translate_menu_hide(tr::now),
+				[=] {
+					Stories::SetAddStoryButtonHidden(
+						true);
+					updateTopBarActionsVisibility(
+						anim::type::normal);
+				},
+				&st::menuIconStealth);
+			menu->setForcedOrigin(
+				Ui::PanelAnimation::Origin::TopRight);
+		},
+		[=](not_null<Ui::PopupMenu*> menu) {
+			const auto extend
+				= Ui::BoxShadow::ExtendFor(menu->st().shadow);
+			const auto skip = st::dialogsAddStoryMenuSkip;
+			const auto anchor = QPoint(
 				button->width() + extend.right(),
-				button->height() + st::dialogsAddStoryMenuSkip)));
-	});
+				button->height() + skip);
+			return Ui::PopupMenu::ConstrainToParentScreen(
+				menu,
+				button->mapToGlobal(anchor));
+		});
 
 	rpl::merge(
 		session().data().stories().sourcesChanged(
 			Data::StorySourcesList::NotHidden),
 		session().appConfig().refreshed()
 	) | rpl::on_next([=] {
-		updateAddStoryVisibility(anim::type::normal);
+		updateTopBarActionsVisibility(anim::type::normal);
 	}, _addStory->lifetime());
 }
 
@@ -1752,6 +1818,24 @@ void Widget::trackScroll(not_null<Ui::RpWidget*> widget) {
 }
 
 void Widget::setupShortcuts() {
+	const auto install = [=](not_null<QWidget*> target) {
+		const auto shortcut = Ui::CreateChild<QShortcut>(target);
+		shortcut->setKey(QKeySequence(Qt::SHIFT | Qt::Key_Space));
+		shortcut->setContext(Qt::WidgetShortcut);
+		shortcut->setAutoRepeat(false);
+		QObject::connect(
+			shortcut,
+			&QShortcut::activated,
+			this,
+			[=] { _inner->toggleChatByKey(Qt::ShiftModifier); });
+		return shortcut;
+	};
+	install(this);
+	const auto searchShortcut = install(_search->rawTextEdit());
+	_search->changes() | rpl::on_next([=] {
+		searchShortcut->setEnabled(_search->getLastText().isEmpty());
+	}, _search->lifetime());
+
 	Shortcuts::Requests(
 	) | rpl::filter([=] {
 		return isActiveWindow()
@@ -1762,7 +1846,16 @@ void Widget::setupShortcuts() {
 	}) | rpl::on_next([=](not_null<Shortcuts::Request*> request) {
 		using Command = Shortcuts::Command;
 
-		if (!controller()->activeChatCurrent()) {
+		const auto active = controller()->activeChatCurrent();
+		if (!active || _inner->selecting()) {
+			request->check(Command::ShowChatMenu, 1)
+			&& request->handle([=] {
+				Window::ActivateWindow(controller());
+				_inner->showPeerMenu();
+				return true;
+			});
+		}
+		if (!active) {
 			request->check(Command::Search) && request->handle([=] {
 				if (const auto forum = _openedForum) {
 					const auto history = forum->history();
@@ -1785,13 +1878,6 @@ void Widget::setupShortcuts() {
 					return true;
 				}
 				return false;
-			});
-			request->check(Command::ShowChatMenu, 1) && request->handle([=] {
-				if (_inner) {
-					Window::ActivateWindow(controller());
-					_inner->showPeerMenu();
-				}
-				return true;
 			});
 			request->check(Command::ShowChatPreview, 1)
 			&& request->handle([=] {
@@ -1827,8 +1913,16 @@ void Widget::fullSearchRefreshOn(rpl::producer<> events) {
 
 void Widget::updateControlsVisibility(bool fast) {
 	updateLoadMoreChatsVisibility();
+	if (_suggestions) {
+		_suggestions->setVisible(!_showAnimation);
+	}
+	for (const auto &suggestions : _hidingSuggestions) {
+		suggestions->setVisible(!_showAnimation);
+	}
 	_scroll->setVisible(!suggestionsCoverList() && _hidingSuggestions.empty());
-	updateStoriesVisibility();
+	updateStoriesVisibility(fast
+		? anim::type::instant
+		: anim::type::normal);
 	if ((_openedFolder || _openedForum || _openedCommunity)
 		&& _searchHasFocus) {
 		setInnerFocus();
@@ -1863,12 +1957,6 @@ void Widget::updateControlsVisibility(bool fast) {
 			_forumReportBar->show();
 		}
 	} else {
-		updateLockUnlockVisibility(fast
-			? anim::type::instant
-			: anim::type::normal);
-		updateAddStoryVisibility(fast
-			? anim::type::instant
-			: anim::type::normal);
 		updateJumpToDateVisibility(fast);
 		updateSearchFromVisibility(fast);
 	}
@@ -1885,36 +1973,29 @@ void Widget::updateControlsVisibility(bool fast) {
 	if (_childList && _searchHasFocus) {
 		setInnerFocus();
 	}
-	updateLockUnlockPosition();
+	updateTopBarActionsPosition();
 }
 
-void Widget::updateLockUnlockPosition() {
-	if (_lockUnlock->isHidden()) {
-		return;
-	}
-	const auto stories = (_stories && !_stories->isHidden())
+void Widget::updateTopBarActionsPosition() {
+	const auto stories
+		= (_stories && !_stories->empty() && !_stories->isHidden())
 		? _stories->collapsedGeometryCurrent()
 		: Stories::List::CollapsedGeometry();
-	const auto simple = _search->x() + _search->width();
-	const auto right = stories.geometry.isEmpty()
-		? simple
-		: anim::interpolate(stories.geometry.x(), simple, stories.expanded);
-	_lockUnlock->move(
-		right - _lockUnlock->width(),
-		st::dialogsFilterPadding.y());
-}
+	const auto searchRight = _search->x() + _search->width();
+	const auto lockRight = stories.geometry.isEmpty()
+		? searchRight
+		: anim::interpolate(
+			stories.geometry.x(),
+			searchRight,
+			stories.expanded);
+	const auto lockLeft = lockRight - _lockUnlock->width();
+	_lockUnlock->move(lockLeft, st::dialogsFilterPadding.y());
 
-void Widget::updateAddStoryPosition() {
-	if (_addStory->isHidden()) {
-		return;
-	}
-	const auto right = _search->x()
-		+ _search->width()
-		- (_lockUnlock->toggled()
-			? _lockUnlock->width()
-			: st::dialogsAddStoryRight);
+	const auto storyRight = session().domain().local().hasLocalPasscode()
+		? lockLeft
+		: searchRight;
 	_addStory->move(
-		right - _addStory->width(),
+		storyRight - st::dialogsAddStoryRight - _addStory->width(),
 		_search->y() + (_search->height() - _addStory->height()) / 2);
 }
 
@@ -1923,6 +2004,9 @@ void Widget::updateHasFocus(not_null<QWidget*> focused) {
 		|| (focused == _search->rawTextEdit());
 	if (_searchHasFocus != has) {
 		_searchHasFocus = has;
+		if (has) {
+			_inner->clearChatSelection();
+		}
 		if (_postponeProcessSearchFocusChange) {
 			return;
 		} else if (has) {
@@ -2020,7 +2104,9 @@ bool Widget::searchActive() const {
 void Widget::updateSuggestions(anim::type animated) {
 	const auto suggest = (searchActive() || _searchSuggestionsLocked)
 		&& !_searchState.inChat;
-	if (anim::Disabled() || !session().data().chatsListLoaded()) {
+	if (_showAnimation
+		|| anim::Disabled()
+		|| !session().data().chatsListLoaded()) {
 		animated = anim::type::instant;
 	}
 	if (!suggest && _suggestions) {
@@ -2147,6 +2233,9 @@ void Widget::updateSuggestions(anim::type animated) {
 		_suggestions->show(
 			tabsOnly ? anim::type::instant : animated,
 			[=] { stopWidthAnimation(); });
+		if (_showAnimation) {
+			_suggestions->setVisible(false);
+		}
 		if (!tabsOnly) {
 			_scroll->hide();
 		}
@@ -2530,11 +2619,12 @@ void Widget::startChatsFilterSlide(
 		QPixmap nowCache,
 		bool slideLeft,
 		crl::time duration) {
-	_chatsFilterSlideCanvas = std::make_unique<Ui::RpWidget>(this);
+	_chatsFilterSlideCanvas = base::make_unique_q<Ui::RpWidget>(
+		_scroll.data());
 	const auto canvas = _chatsFilterSlideCanvas.get();
 	canvas->setAttribute(Qt::WA_TransparentForMouseEvents);
 	canvas->setAttribute(Qt::WA_OpaquePaintEvent);
-	canvas->setGeometry(_scroll->geometry());
+	canvas->setGeometry(_scroll->rect());
 	const auto animation
 		= canvas->lifetime().make_state<Window::SlideAnimation>();
 	animation->setDirection(slideLeft
@@ -2632,6 +2722,10 @@ bool Widget::searchHasFocus() const {
 
 Data::Forum *Widget::openedForum() const {
 	return _openedForum;
+}
+
+void Widget::checkActivation() {
+	_inner->checkActivation();
 }
 
 void Widget::jumpToTop(bool belowPinned) {
@@ -2788,21 +2882,13 @@ void Widget::stopWidthAnimation() {
 	update();
 }
 
-void Widget::updateStoriesVisibility() {
-	updateLockUnlockVisibility(anim::type::normal);
-	updateAddStoryVisibility(anim::type::normal);
+void Widget::updateStoriesVisibility(anim::type animated) {
+	updateTopBarActionsVisibility(animated);
 	if (!_stories) {
 		return;
 	}
 	const auto widthAnimation = !_widthAnimationCache.isNull();
-	const auto suggestionsAnimation = widthAnimation
-		&& !_openedFolder
-		&& (!_suggestions || !_hidingSuggestions.empty());
-	const auto hiddenAnimated = _searchHasFocus
-		|| _searchSuggestionsLocked
-		|| !_searchState.query.isEmpty()
-		|| _searchState.inChat
-		|| suggestionsAnimation
+	const auto hiddenAnimated = searchHidesTopBarContent()
 		|| (_openedFolder
 			&& _subsectionTopBar
 			&& _subsectionTopBar->searchMode());
@@ -2811,7 +2897,8 @@ void Widget::updateStoriesVisibility() {
 	const auto hiddenInstant = _showAnimation
 		|| _openedForum
 		|| _openedCommunity
-		|| (widthAnimation && !suggestionsAnimation)
+		|| showingSuggestionsDuringWidthAnimation()
+		|| (widthAnimation && _openedFolder)
 		|| _childList
 		|| _stories->empty()
 		|| (pulledDown && hiddenAnimated);
@@ -2839,7 +2926,7 @@ void Widget::updateStoriesVisibility() {
 		if (_aboveScrollAdded > 0 && _updateScrollGeometryCached) {
 			_updateScrollGeometryCached();
 		}
-		updateLockUnlockPosition();
+		updateTopBarActionsPosition();
 	}
 	updateStoriesTitleShown();
 }
@@ -2898,6 +2985,12 @@ void Widget::startSlideAnimation(
 		QPixmap oldContentCache,
 		QPixmap newContentCache,
 		Window::SlideDirection direction) {
+	if (_suggestions) {
+		_suggestions->setVisible(false);
+	}
+	for (const auto &suggestions : _hidingSuggestions) {
+		suggestions->setVisible(false);
+	}
 	_scroll->hide();
 	if (_stories) {
 		_stories->setToggledHidden(true, false);
@@ -2964,6 +3057,10 @@ void Widget::escape() {
 }
 
 void Widget::escape(CancelSearchOptions options) {
+	if (_inner->selecting()) {
+		_inner->clearChatSelection();
+		return;
+	}
 	if (!cancelSearch(options)) {
 		if (const auto forum = controller()->shownForum().current()) {
 			const auto id = controller()->windowId();
@@ -3126,6 +3223,7 @@ bool Widget::search(bool inCache, SearchRequestDelay delay) {
 			process->nextRate = 0;
 			process->full = false;
 			_migratedProcess.full = false;
+			_migratedProcess.lastId = 0;
 			cancelSearchRequest();
 			searchReceived(fromStartType, i->second, process, true);
 			result = true;
@@ -3148,6 +3246,7 @@ bool Widget::search(bool inCache, SearchRequestDelay delay) {
 		process->nextRate = 0;
 		process->full = false;
 		_migratedProcess.full = false;
+		_migratedProcess.lastId = 0;
 		cancelSearchRequest();
 		if (inPeer) {
 			const auto topic = searchInTopic();
@@ -3322,6 +3421,8 @@ void Widget::searchTopics() {
 		MTP_flags(MTPmessages_GetForumTopics::Flag::f_q),
 		_openedForum->peer()->input(),
 		MTP_string(_topicSearchQuery),
+		MTPlong(), // icon_emoji_id
+		MTPBool(), // closed
 		MTP_int(_topicSearchOffsetDate),
 		MTP_int(_topicSearchOffsetId),
 		MTP_int(_topicSearchOffsetTopicId),
@@ -3425,6 +3526,7 @@ void Widget::searchMore() {
 					searchReceived(type, result, process);
 					if (weak && _historiesRequest == historiesRequest) {
 						_historiesRequest = 0;
+						listScrollUpdated();
 					}
 					finish();
 				}).fail([=](const MTP::Error &error) {
@@ -3483,6 +3585,7 @@ void Widget::searchMore() {
 				searchReceived(type, result, &_migratedProcess);
 				if (weak && _historiesRequest == historiesRequest) {
 					_historiesRequest = 0;
+					listScrollUpdated();
 				}
 				finish();
 			}).fail([=](const MTP::Error &error) {
@@ -3736,13 +3839,13 @@ void Widget::dragEnterEvent(QDragEnterEvent *e) {
 
 	const auto data = e->mimeData();
 	_dragInScroll = false;
-	_dragForward = !controller()->adaptive().isOneColumn()
-		&& data->hasFormat(u"application/x-td-forward"_q);
+	_dragForward = data->hasFormat(u"application/x-td-forward"_q);
 	if (_dragForward) {
 		e->setDropAction(Qt::CopyAction);
 		e->accept();
 		updateDragInScroll(_scroll->geometry().contains(e->pos()));
-	} else if (ComputeMimeDataState(data) != MimeDataState::None) {
+	} else if (Media::Stories::CanDropStoryMedia(session().user(), data)
+		|| ComputeMimeDataState(data) != MimeDataState::None) {
 		e->setDropAction(Qt::CopyAction);
 		e->accept();
 	} else if (data->hasText()
@@ -3798,8 +3901,7 @@ bool Widget::updateStoriesDrag(not_null<QDragMoveEvent*> e) {
 		_stories->dragLeft();
 		return false;
 	}
-	if (!Storage::IsAcceptableStoryDragState(
-			Storage::ComputeMimeDataState(e->mimeData()))) {
+	if (!Media::Stories::CanDropStoryMedia(peer, e->mimeData())) {
 		_stories->dragLeft();
 		return false;
 	}
@@ -3814,8 +3916,7 @@ bool Widget::addStoryDragAccepted(not_null<QDropEvent*> e) const {
 		&& _addStory->geometry().translated(
 			_searchControls->pos()).contains(e->pos())
 		&& Media::Stories::CanPostStory(session().user())
-		&& Storage::IsAcceptableStoryDragState(
-			Storage::ComputeMimeDataState(e->mimeData()));
+		&& Media::Stories::CanDropStoryMedia(session().user(), e->mimeData());
 }
 
 bool Widget::updateAddStoryDrag(not_null<QDragMoveEvent*> e) {
@@ -3850,7 +3951,8 @@ void Widget::dragLeaveEvent(QDragLeaveEvent *e) {
 }
 
 void Widget::updateDragInScroll(bool inScroll) {
-	if (_dragInScroll != inScroll) {
+	if (!controller()->adaptive().isOneColumn()
+		&& _dragInScroll != inScroll) {
 		_dragInScroll = inScroll;
 		if (_dragInScroll) {
 			controller()->content()->showDragForwardInfo();
@@ -3907,8 +4009,7 @@ void Widget::dropEvent(QDropEvent *e) {
 			: nullptr;
 		if (peer
 			&& Media::Stories::CanPostStory(peer)
-			&& Storage::IsAcceptableStoryDragState(
-				Storage::ComputeMimeDataState(e->mimeData()))) {
+			&& Media::Stories::CanDropStoryMedia(peer, e->mimeData())) {
 			e->setDropAction(Qt::CopyAction);
 			e->accept();
 			Media::Stories::PostStoryWithMimeData(
@@ -3994,6 +4095,7 @@ void Widget::updateForceDisplayWide() {
 		return;
 	}
 	controller()->setChatsForceDisplayWide(_searchHasFocus
+		|| _inner->selecting()
 		|| (_subsectionTopBar && _subsectionTopBar->searchHasFocus())
 		|| _searchSuggestionsLocked
 		|| !_searchState.query.isEmpty()
@@ -4308,7 +4410,6 @@ bool Widget::applySearchState(SearchState state) {
 	}
 	_searchWithPostsPreview = computeSearchWithPostsPreview();
 	if (queryChanged) {
-		updateLockUnlockVisibility(anim::type::normal);
 		updateLoadMoreChatsVisibility();
 	}
 	if (inChatChanged) {
@@ -4321,7 +4422,7 @@ bool Widget::applySearchState(SearchState state) {
 	}
 	updateJumpToDateVisibility();
 	updateSearchFromVisibility();
-	updateLockUnlockPosition();
+	updateTopBarActionsPosition();
 
 	const auto searchCleared = state.query.isEmpty()
 		&& !state.fromPeer
@@ -4524,67 +4625,53 @@ void Widget::resizeEvent(QResizeEvent *e) {
 	}
 }
 
-void Widget::updateLockUnlockVisibility(anim::type animated) {
-	if (_showAnimation) {
-		return;
-	}
-	const auto widthAnimation = !_widthAnimationCache.isNull();
-	const auto suggestionsAnimation = widthAnimation
-		&& (!_suggestions || !_hidingSuggestions.empty());
-	// Show verified locking; the layout path only reads the cache.
-	const auto hiddenInstant = _showAnimation
-		|| _openedForum
-		|| (widthAnimation && !suggestionsAnimation)
-		|| _childList
-		|| !session().domain().local().hasLocalPasscode()
-		|| (_stories
-			&& !_stories->empty()
-			&& _scroll->position().overscroll < -st::dialogsFilterSkip);
-	const auto hiddenAnimated = _searchHasFocus
-		|| _searchSuggestionsLocked
-		|| !_searchState.query.isEmpty()
-		|| _searchState.inChat
-		|| suggestionsAnimation;
-	const auto hidden = hiddenInstant || hiddenAnimated;
-	const auto changed = (_lockUnlock->toggled() == hidden);
-	_lockUnlock->toggle(
-		!hidden,
-		hiddenInstant ? anim::type::instant : animated);
-	if (changed) {
-		if (!hidden) {
-			updateLockUnlockPosition();
-		}
-		updateControlsGeometry();
-	}
-}
-
-void Widget::updateAddStoryVisibility(anim::type animated) {
-	if (_showAnimation) {
-		return;
-	}
-	const auto showingSuggestions = !_widthAnimationCache.isNull()
+bool Widget::showingSuggestionsDuringWidthAnimation() const {
+	return !_widthAnimationCache.isNull()
 		&& _suggestions
 		&& _hidingSuggestions.empty();
-	const auto hiddenInstant = !_stories
-		|| _openedForum
-		|| showingSuggestions
-		|| _childList
-		|| !_stories->empty()
+}
+
+bool Widget::searchHidesTopBarContent() const {
+	return _searchHasFocus
+		|| _searchSuggestionsLocked
+		|| !_searchState.query.isEmpty()
+		|| _searchState.inChat;
+}
+
+void Widget::updateTopBarActionsVisibility(anim::type animated) {
+	if (_showAnimation) {
+		return;
+	}
+	const auto hiddenInstant = _openedForum
+		|| showingSuggestionsDuringWidthAnimation()
+		|| _childList;
+	const auto hiddenAnimated = searchHidesTopBarContent();
+	const auto hasStories = _stories && !_stories->empty();
+	const auto lockHiddenInstant = hiddenInstant
+		|| !session().domain().local().hasLocalPasscode()
+		|| (hasStories
+			&& _scroll->position().overscroll
+				< -st::dialogsFilterSkip);
+	const auto storyHiddenInstant = hiddenInstant
+		|| !_stories
+		|| hasStories
 		|| !session().data().stories().sourcesKnown(
 			Data::StorySourcesList::NotHidden)
 		|| !Media::Stories::CanPostStory(session().user())
 		|| Stories::AddStoryButtonHidden();
-	const auto hiddenAnimated = _searchHasFocus
-		|| _searchSuggestionsLocked
-		|| !_searchState.query.isEmpty()
-		|| _searchState.inChat;
-	const auto hidden = hiddenInstant || hiddenAnimated;
-	if (_addStory->toggled() == hidden) {
-		_addStory->toggle(
-			!hidden,
-			hiddenInstant ? anim::type::instant : animated);
-		updateAddStoryPosition();
-	}
+	const auto lockWaitsForSuggestions = storyHiddenInstant
+		&& !hasStories
+		&& !_widthAnimationCache.isNull();
+
+	_lockUnlock->toggle(
+		!lockHiddenInstant
+			&& !hiddenAnimated
+			&& !lockWaitsForSuggestions,
+		lockHiddenInstant ? anim::type::instant : animated);
+	_addStory->toggle(
+		!storyHiddenInstant && !hiddenAnimated,
+		storyHiddenInstant ? anim::type::instant : animated);
+	updateTopBarActionsPosition();
 }
 
 void Widget::updateLoadMoreChatsVisibility() {
@@ -4731,8 +4818,7 @@ void Widget::updateControlsGeometry() {
 			st::lineWidth);
 	}
 
-	updateLockUnlockPosition();
-	updateAddStoryPosition();
+	updateTopBarActionsPosition();
 
 	auto bottomSkip = 0;
 	const auto putBottomButton = [&](auto &button) {
@@ -4832,7 +4918,7 @@ void Widget::updateControlsGeometry() {
 			scrollWidth,
 			scrollHeight);
 		if (_chatsFilterSlideCanvas) {
-			_chatsFilterSlideCanvas->setGeometry(_scroll->geometry());
+			_chatsFilterSlideCanvas->setGeometry(_scroll->rect());
 		}
 		if (scrollHeight != wasScrollHeight) {
 			controller()->floatPlayerAreaUpdated();
@@ -4937,6 +5023,16 @@ void Widget::inputMethodEvent(QInputMethodEvent *e) {
 		return;
 	}
 
+	if (e->commitString() == u" "_q
+		&& e->preeditString().isEmpty()
+		&& cursor.block().layout()->preeditAreaText().isEmpty()
+		&& !e->replacementLength()
+		&& (base::IsShiftPressed() || _inner->selecting())
+		&& _inner->toggleChatByKey(QGuiApplication::keyboardModifiers())) {
+		e->accept();
+		return;
+	}
+
 	// This delay in search focus processing allows us not to create
 	// _suggestions in case the event inserts some non-whitespace search
 	// query while still show _suggestions animated, if it is a space.
@@ -4993,7 +5089,7 @@ void Widget::paintEvent(QPaintEvent *e) {
 		return;
 	}
 
-	Painter p(this);
+	auto p = QPainter(this);
 	QRect r(e->rect());
 	if (r != rect()) {
 		p.setClipRect(r);
@@ -5027,7 +5123,7 @@ void Widget::paintEvent(QPaintEvent *e) {
 		if (top > aboveBottom) {
 			p.fillRect(0, aboveBottom, width(), top - aboveBottom, bg);
 		}
-		p.drawPixmapLeft(0, top, width(), _widthAnimationCache);
+		Ui::DrawPixmapLeft(p, 0, top, width(), _widthAnimationCache);
 		belowTop = top
 			+ (_widthAnimationCache.height() / style::DevicePixelRatio());
 	}

@@ -70,11 +70,13 @@ struct PhotoEditorMedia {
 };
 [[nodiscard]] PhotoEditorMedia ReadPhotoEditorMedia(
 	const QString &path,
-	const QByteArray &content);
+	const QByteArray &content,
+	std::optional<int64> maxSize = std::nullopt);
 void ReadPhotoEditorMediaAsync(
 	const QString &path,
 	const QByteArray &content,
-	Fn<void(PhotoEditorMedia&&)> done);
+	Fn<void(PhotoEditorMedia&&)> done,
+	std::optional<int64> maxSize = std::nullopt);
 [[nodiscard]] Editor::AudioTrack ReadPhotoEditorAudio(
 	const QString &path,
 	const QByteArray &content);
@@ -117,6 +119,8 @@ void UpdateImageDetails(
 	int previewWidth,
 	int sideLimit);
 
+[[nodiscard]] std::vector<not_null<DocumentData*>> ExtractStickersFromScene(
+	const Editor::Scene &scene);
 bool ApplyModifications(Ui::PreparedList &list, bool composeAnimated = false);
 
 } // namespace Storage
